@@ -1,0 +1,1305 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>חיבור וחיסור מספרים עשרוניים</title>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;600;700;900&family=Varela+Round&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #fff8ec;
+    --paper: #fffdf6;
+    --ink: #2d3142;
+    --primary: #ff6b6b;
+    --secondary: #4ecdc4;
+    --accent: #ffd93d;
+    --purple: #a06cd5;
+    --green: #95d5b2;
+    --shadow: 0 4px 0 rgba(45, 49, 66, 0.15);
+    --shadow-lg: 0 8px 0 rgba(45, 49, 66, 0.2);
+  }
+
+  body {
+    font-family: 'Heebo', sans-serif;
+    background: var(--bg);
+    background-image:
+      radial-gradient(circle at 10% 20%, rgba(255, 107, 107, 0.08) 0%, transparent 40%),
+      radial-gradient(circle at 90% 80%, rgba(78, 205, 196, 0.08) 0%, transparent 40%),
+      radial-gradient(circle at 50% 50%, rgba(255, 217, 61, 0.05) 0%, transparent 50%);
+    color: var(--ink);
+    min-height: 100vh;
+    padding: 16px;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .container { max-width: 720px; margin: 0 auto; }
+
+  header { text-align: center; padding: 20px 0 24px; }
+  h1 {
+    font-family: 'Varela Round', sans-serif;
+    font-size: clamp(24px, 6vw, 36px);
+    color: var(--ink);
+    margin-bottom: 6px;
+  }
+  h1 .emoji { display: inline-block; transform: translateY(-2px); }
+  .subtitle { font-size: 14px; color: #6b7280; font-weight: 600; }
+
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 20px;
+    background: var(--paper);
+    padding: 6px;
+    border-radius: 16px;
+    border: 3px solid var(--ink);
+    box-shadow: var(--shadow);
+  }
+  .tab {
+    padding: 12px 8px;
+    border: none;
+    background: transparent;
+    border-radius: 10px;
+    font-family: 'Heebo', sans-serif;
+    font-weight: 700;
+    font-size: 14px;
+    cursor: pointer;
+    color: var(--ink);
+    transition: all 0.2s;
+  }
+  .tab.active { background: var(--ink); color: var(--accent); }
+
+  .card {
+    background: var(--paper);
+    border-radius: 20px;
+    border: 3px solid var(--ink);
+    box-shadow: var(--shadow-lg);
+    padding: 20px;
+    margin-bottom: 20px;
+  }
+
+  .panel { display: none; }
+  .panel.active { display: block; animation: fadeIn 0.3s; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+  .progress-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .stat {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--bg);
+    padding: 8px 14px;
+    border-radius: 999px;
+    border: 2px solid var(--ink);
+    font-weight: 700;
+    font-size: 14px;
+  }
+  .stat.score { background: var(--accent); }
+  .stat.streak { background: var(--secondary); color: white; }
+  .stat.level { background: var(--purple); color: white; }
+
+  .mode-toggle {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    margin-bottom: 14px;
+    background: #f3f4f6;
+    padding: 5px;
+    border-radius: 12px;
+    border: 2px solid var(--ink);
+  }
+  .mode-btn {
+    padding: 10px 8px;
+    border: none;
+    background: transparent;
+    border-radius: 8px;
+    font-family: 'Heebo', sans-serif;
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+    color: var(--ink);
+    transition: all 0.2s;
+  }
+  .mode-btn.active {
+    background: white;
+    box-shadow: 0 2px 0 rgba(45,49,66,0.2);
+  }
+
+  .difficulty-selector {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+  .diff-btn {
+    flex: 1;
+    min-width: 90px;
+    padding: 10px;
+    border: 2px solid var(--ink);
+    border-radius: 12px;
+    background: white;
+    font-family: 'Heebo', sans-serif;
+    font-weight: 600;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .diff-btn.active {
+    background: var(--primary);
+    color: white;
+    transform: translateY(-2px);
+    box-shadow: var(--shadow);
+  }
+
+  .problem-area {
+    background: white;
+    border: 3px dashed var(--ink);
+    border-radius: 16px;
+    padding: 20px 12px;
+    margin-bottom: 14px;
+    text-align: center;
+    overflow-x: auto;
+  }
+
+  /* === COLUMN MATH (display only) === */
+  .column-math {
+    display: inline-block;
+    font-family: 'Varela Round', sans-serif;
+    direction: ltr;
+    text-align: right;
+    font-size: clamp(28px, 7vw, 42px);
+    font-weight: 700;
+    line-height: 1.25;
+  }
+  .column-math .row {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 2px;
+  }
+  .column-math .op {
+    color: var(--primary);
+    font-weight: 900;
+    margin-left: 8px;
+    font-size: 0.95em;
+  }
+  .column-math .digit {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 0.7em;
+    padding: 0 2px;
+  }
+  .column-math .point {
+    color: var(--primary);
+    font-weight: 900;
+    min-width: 0.3em;
+    display: inline-flex;
+    justify-content: center;
+  }
+  .column-math .pad-zero { color: #d1d5db; font-style: italic; }
+  .column-math hr { border: none; border-top: 4px solid var(--ink); margin: 4px 0; }
+  .column-math .ans { color: var(--secondary); }
+  .column-math .ans .digit {
+    border-bottom: 3px solid var(--secondary);
+    margin: 0 1px;
+  }
+
+  /* === COLUMN INPUT MODE === */
+  .col-input-area {
+    display: inline-block;
+    direction: ltr;
+    font-family: 'Varela Round', sans-serif;
+    font-size: clamp(26px, 6.5vw, 38px);
+    font-weight: 700;
+  }
+
+  .carry-row {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 2px;
+    height: 26px;
+    margin-bottom: 2px;
+  }
+  .carry-cell {
+    min-width: 0.7em;
+    padding: 0 2px;
+    text-align: center;
+  }
+  .carry-input {
+    width: 24px;
+    height: 24px;
+    border: 2px dashed #c4b5fd;
+    border-radius: 4px;
+    text-align: center;
+    font-family: 'Varela Round', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--purple);
+    background: #faf5ff;
+    padding: 0;
+    outline: none;
+  }
+  .carry-input:focus { background: #f3e8ff; border-style: solid; border-color: var(--purple); }
+  .carry-input.filled { border-style: solid; background: #ede9fe; border-color: var(--purple); }
+
+  .number-row {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 2px;
+  }
+  .digit-cell {
+    min-width: 0.7em;
+    padding: 0 2px;
+    text-align: center;
+  }
+  .point-cell {
+    min-width: 0.3em;
+    color: var(--primary);
+    font-weight: 900;
+    display: inline-flex;
+    justify-content: center;
+  }
+  .pad-zero-cell {
+    color: #d1d5db;
+    font-style: italic;
+    min-width: 0.7em;
+    padding: 0 2px;
+    text-align: center;
+  }
+  .op-cell {
+    color: var(--primary);
+    font-weight: 900;
+    margin-left: 8px;
+    font-size: 0.95em;
+    min-width: 0.8em;
+    display: inline-flex;
+    justify-content: center;
+  }
+
+  .answer-row {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 2px;
+    margin-top: 4px;
+  }
+  .answer-cell {
+    width: 1.1em;
+    min-width: 32px;
+    height: 1.3em;
+    border: none;
+    border-bottom: 3px solid var(--secondary);
+    text-align: center;
+    font-family: 'Varela Round', sans-serif;
+    font-size: inherit;
+    font-weight: 700;
+    color: var(--secondary);
+    background: transparent;
+    padding: 0;
+    outline: none;
+  }
+  .answer-cell:focus {
+    background: #fffbe6;
+    border-bottom-width: 4px;
+  }
+  .answer-cell.filled { color: var(--secondary); }
+  .answer-cell.correct {
+    color: #1e6b3a;
+    border-bottom-color: var(--green);
+    background: #d1f4e0;
+    border-radius: 4px 4px 0 0;
+  }
+  .answer-cell.wrong {
+    color: #b22424;
+    border-bottom-color: var(--primary);
+    background: #ffd6d6;
+    border-radius: 4px 4px 0 0;
+    animation: shake 0.4s;
+  }
+  .answer-cell:disabled { opacity: 1; }
+
+  .answer-point-cell {
+    color: var(--secondary);
+    font-weight: 900;
+    min-width: 0.3em;
+    display: inline-flex;
+    justify-content: center;
+  }
+
+  .quick-answer-area { display: none; }
+  .quick-answer-area.show { display: block; }
+  .col-mode-area { display: none; }
+  .col-mode-area.show { display: block; }
+
+  .answer-section { margin-bottom: 14px; }
+  .answer-label {
+    font-weight: 600;
+    margin-bottom: 8px;
+    text-align: center;
+    color: #6b7280;
+    font-size: 14px;
+  }
+  .answer-input {
+    width: 100%;
+    padding: 16px;
+    font-family: 'Varela Round', sans-serif;
+    font-size: 28px;
+    text-align: center;
+    border: 3px solid var(--ink);
+    border-radius: 14px;
+    background: white;
+    direction: ltr;
+    font-weight: 700;
+    color: var(--ink);
+    outline: none;
+    transition: all 0.2s;
+  }
+  .answer-input:focus { background: #fffbe6; transform: scale(1.01); }
+  .answer-input.correct { background: #d1f4e0; border-color: var(--green); color: #1e6b3a; }
+  .answer-input.wrong { background: #ffd6d6; border-color: var(--primary); color: #b22424; animation: shake 0.4s; }
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    20%, 60% { transform: translateX(-8px); }
+    40%, 80% { transform: translateX(8px); }
+  }
+
+  .col-help {
+    background: #faf5ff;
+    border: 2px dashed var(--purple);
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-size: 13px;
+    color: #6b21a8;
+    margin: 0 0 12px;
+    line-height: 1.5;
+  }
+  .col-help strong { color: var(--purple); }
+  .col-help .pill {
+    display: inline-block;
+    background: #ede9fe;
+    border: 1px dashed var(--purple);
+    border-radius: 4px;
+    padding: 1px 6px;
+    font-family: 'Varela Round';
+    font-size: 12px;
+  }
+
+  .btn-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .btn {
+    padding: 14px;
+    border: 3px solid var(--ink);
+    border-radius: 14px;
+    background: white;
+    font-family: 'Heebo', sans-serif;
+    font-weight: 700;
+    font-size: 16px;
+    cursor: pointer;
+    transition: all 0.15s;
+    color: var(--ink);
+  }
+  .btn:active { transform: translateY(2px); }
+  .btn-primary { background: var(--primary); color: white; box-shadow: var(--shadow); }
+  .btn-primary:active { box-shadow: 0 0 0 rgba(0,0,0,0); }
+  .btn-secondary { background: var(--secondary); color: white; box-shadow: var(--shadow); }
+  .btn-secondary:active { box-shadow: 0 0 0 rgba(0,0,0,0); }
+  .btn-ghost { background: white; }
+  .btn-full { grid-column: 1 / -1; }
+
+  .feedback {
+    margin-top: 14px;
+    padding: 16px;
+    border-radius: 14px;
+    text-align: center;
+    font-weight: 600;
+    display: none;
+  }
+  .feedback.show { display: block; animation: pop 0.3s; }
+  @keyframes pop { from { transform: scale(0.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .feedback.correct { background: #d1f4e0; color: #1e6b3a; border: 2px solid var(--green); }
+  .feedback.wrong { background: #ffe5e5; color: #b22424; border: 2px solid var(--primary); }
+  .feedback .big { font-size: 22px; font-family: 'Varela Round', sans-serif; margin-bottom: 4px; }
+
+  .solution {
+    background: #f0f9ff;
+    border: 2px dashed var(--purple);
+    border-radius: 14px;
+    padding: 14px;
+    margin-top: 12px;
+    text-align: right;
+    display: none;
+  }
+  .solution.show { display: block; }
+  .solution h4 { color: var(--purple); margin-bottom: 8px; font-family: 'Varela Round', sans-serif; font-size: 16px; }
+  .solution-step { margin-bottom: 6px; font-size: 14px; line-height: 1.6; }
+  .solution-step .num {
+    background: var(--purple);
+    color: white;
+    width: 22px;
+    height: 22px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    font-weight: 700;
+    font-size: 12px;
+    margin-left: 6px;
+  }
+
+  /* LEARN PANEL */
+  .tutorial-step { margin-bottom: 24px; }
+  .tutorial-step h3 {
+    font-family: 'Varela Round', sans-serif;
+    color: var(--primary);
+    margin-bottom: 10px;
+    font-size: 20px;
+  }
+  .tutorial-step p { line-height: 1.7; margin-bottom: 12px; }
+  .example-box {
+    background: #fff8ec;
+    border-right: 5px solid var(--accent);
+    padding: 14px 18px;
+    border-radius: 10px;
+    margin: 10px 0;
+  }
+  .tip {
+    background: #e0f7f5;
+    border-right: 5px solid var(--secondary);
+    padding: 12px 16px;
+    border-radius: 10px;
+    margin: 10px 0;
+    font-size: 14px;
+  }
+  .tip strong { color: #1a7a73; }
+  .tutorial-example { text-align: center; margin: 16px 0; }
+
+  /* STATS */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .stat-card {
+    background: white;
+    border: 3px solid var(--ink);
+    border-radius: 14px;
+    padding: 16px;
+    text-align: center;
+  }
+  .stat-card .value {
+    font-family: 'Varela Round', sans-serif;
+    font-size: 32px;
+    font-weight: 700;
+    color: var(--primary);
+  }
+  .stat-card .label { font-size: 13px; color: #6b7280; font-weight: 600; margin-top: 4px; }
+
+  .badges {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin: 12px 0;
+  }
+  .badge {
+    background: white;
+    border: 2px solid #e5e7eb;
+    border-radius: 999px;
+    padding: 6px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #9ca3af;
+  }
+  .badge.earned {
+    background: var(--accent);
+    border-color: var(--ink);
+    color: var(--ink);
+    transform: scale(1.05);
+  }
+
+  .confetti {
+    position: fixed;
+    width: 10px;
+    height: 10px;
+    pointer-events: none;
+    z-index: 9999;
+  }
+
+  @media (max-width: 480px) {
+    .stats-grid { grid-template-columns: 1fr; }
+    .difficulty-selector { gap: 6px; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <h1><span class="emoji">🔢</span> חיבור וחיסור עשרוניים</h1>
+    <div class="subtitle">תרגול לכיתה ה'</div>
+  </header>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="practice">תרגול</button>
+    <button class="tab" data-tab="learn">איך עושים?</button>
+    <button class="tab" data-tab="stats">הישגים</button>
+  </div>
+
+  <div class="panel active" id="practice">
+    <div class="card">
+
+      <div class="progress-bar">
+        <div class="stat score">⭐ <span id="score">0</span></div>
+        <div class="stat streak">🔥 <span id="streak">0</span></div>
+        <div class="stat level">🎯 <span id="level-name">קל</span></div>
+      </div>
+
+      <div class="mode-toggle">
+        <button class="mode-btn" data-mode="quick">⚡ תשובה מהירה</button>
+        <button class="mode-btn active" data-mode="column">📝 פתרון בעמודה</button>
+      </div>
+
+      <div class="difficulty-selector">
+        <button class="diff-btn active" data-level="easy">קל<br><small>ספרה אחת</small></button>
+        <button class="diff-btn" data-level="medium">בינוני<br><small>2 ספרות</small></button>
+        <button class="diff-btn" data-level="hard">קשה<br><small>אורך לא שווה</small></button>
+      </div>
+
+      <div class="col-mode-area show" id="col-mode-area">
+        <div class="col-help">
+          <strong>איך פותרים:</strong> מתחילים מ<strong>הספרה הימנית ביותר</strong> ועובדים שמאלה. אם הסכום של עמודה גדול מ-9 (בחיבור) או צריך לשאול (בחיסור) — רושמים את ה<strong>השארית</strong> בתיבה הקטנה <span class="pill">?</span> שמעל.
+        </div>
+      </div>
+
+      <div class="problem-area" id="problem-area"></div>
+
+      <div class="quick-answer-area" id="quick-answer-area">
+        <div class="answer-section">
+          <div class="answer-label">הכניסו את התשובה</div>
+          <input type="text" inputmode="decimal" class="answer-input" id="answer" placeholder="?" autocomplete="off">
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn btn-primary" id="check-btn">בדיקה ✓</button>
+        <button class="btn btn-ghost" id="hint-btn">רמז 💡</button>
+      </div>
+
+      <div class="feedback" id="feedback"></div>
+
+      <div class="solution" id="solution">
+        <h4>📝 כך פותרים:</h4>
+        <div id="solution-steps"></div>
+      </div>
+
+      <div class="btn-row" style="margin-top: 12px;">
+        <button class="btn btn-secondary btn-full" id="next-btn" style="display:none;">תרגיל הבא ←</button>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="panel" id="learn">
+    <div class="card">
+
+      <div class="tutorial-step">
+        <h3>1️⃣ הכלל החשוב ביותר</h3>
+        <p>כשמחברים או מחסרים מספרים עשרוניים, חייבים <strong>ליישר את הנקודה העשרונית</strong> אחת מתחת לשנייה!</p>
+        <div class="example-box">
+          <div class="tutorial-example">
+            <div class="column-math">
+              <div class="row"><span class="op">+</span><span class="digit">3</span><span class="point">.</span><span class="digit">4</span></div>
+              <div class="row"><span class="op">&nbsp;</span><span class="digit">2</span><span class="point">.</span><span class="digit">5</span></div>
+              <hr>
+              <div class="row ans"><span class="digit">5</span><span class="point">.</span><span class="digit">9</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="tutorial-step">
+        <h3>2️⃣ אורכים לא שווים? משלימים באפסים!</h3>
+        <p>כשהמספרים הם באורך שונה (למשל 4.7 ו-2.35), נוסיף <strong>אפסים בסוף</strong> כדי שיהיה אותו מספר ספרות אחרי הנקודה.</p>
+        <div class="example-box">
+          <div class="tutorial-example">
+            <div class="column-math">
+              <div class="row"><span class="op">+</span><span class="digit">4</span><span class="point">.</span><span class="digit">7</span><span class="digit pad-zero">0</span></div>
+              <div class="row"><span class="op">&nbsp;</span><span class="digit">2</span><span class="point">.</span><span class="digit">3</span><span class="digit">5</span></div>
+              <hr>
+              <div class="row ans"><span class="digit">7</span><span class="point">.</span><span class="digit">0</span><span class="digit">5</span></div>
+            </div>
+          </div>
+          <div style="font-size:13px; color:#6b7280; margin-top:8px;">הוספנו 0 ל-4.7 כדי שיהיה 4.70</div>
+        </div>
+      </div>
+
+      <div class="tutorial-step">
+        <h3>3️⃣ מחברים או מחסרים ספרה ספרה — מימין לשמאל</h3>
+        <p>אחרי היישור, מתחילים מ<strong>הספרה הימנית ביותר</strong> ועובדים שמאלה. אם סכום של עמודה גדול מ-9 (בחיבור), או שצריך "לשאול" (בחיסור) — מסמנים את ה<strong>השארית</strong> בתיבה הסגולה למעלה.</p>
+        <div class="tip">
+          <strong>טיפ:</strong> הנקודה בתשובה תמיד נמצאת מתחת לנקודה של התרגיל!
+        </div>
+      </div>
+
+      <div class="tutorial-step">
+        <h3>4️⃣ דוגמה לחיסור</h3>
+        <p>גם בחיסור: מיישרים את הנקודה, משלימים אפסים, ומחסרים ספרה ספרה. כשצריך, "שואלים" 1 מהעמודה השמאלית.</p>
+        <div class="example-box">
+          <div class="tutorial-example">
+            <div class="column-math">
+              <div class="row"><span class="op">−</span><span class="digit">8</span><span class="point">.</span><span class="digit">5</span><span class="digit">0</span></div>
+              <div class="row"><span class="op">&nbsp;</span><span class="digit">3</span><span class="point">.</span><span class="digit">2</span><span class="digit">7</span></div>
+              <hr>
+              <div class="row ans"><span class="digit">5</span><span class="point">.</span><span class="digit">2</span><span class="digit">3</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="tip">
+        <strong>זוכרים:</strong> יישור הנקודה + השלמת אפסים + עבודה מימין לשמאל = הצלחה! 🎯
+      </div>
+
+    </div>
+  </div>
+
+  <div class="panel" id="stats">
+    <div class="card">
+      <h3 style="font-family:'Varela Round'; text-align:center; margin-bottom:16px;">📊 ההישגים שלי</h3>
+
+      <div class="stats-grid">
+        <div class="stat-card"><div class="value" id="total-score">0</div><div class="label">סך הכל נקודות</div></div>
+        <div class="stat-card"><div class="value" id="total-correct">0</div><div class="label">תשובות נכונות</div></div>
+        <div class="stat-card"><div class="value" id="total-attempts">0</div><div class="label">תרגילים שנפתרו</div></div>
+        <div class="stat-card"><div class="value" id="best-streak">0</div><div class="label">הרצף הכי טוב 🔥</div></div>
+      </div>
+
+      <h4 style="text-align:center; margin: 20px 0 10px; font-family:'Varela Round';">🏆 אותות הצטיינות</h4>
+      <div class="badges" id="badges"></div>
+
+      <button class="btn btn-ghost btn-full" id="reset-btn" style="margin-top:16px;">איפוס הישגים 🔄</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const state = {
+  level: 'easy',
+  inputMode: 'column',
+  current: null,
+  score: 0,
+  streak: 0,
+  bestStreak: 0,
+  totalCorrect: 0,
+  totalAttempts: 0,
+  hintUsed: false,
+};
+
+function saveState() {
+  window._mathState = {
+    score: state.score,
+    bestStreak: state.bestStreak,
+    totalCorrect: state.totalCorrect,
+    totalAttempts: state.totalAttempts,
+  };
+}
+function loadState() {
+  if (window._mathState) Object.assign(state, window._mathState);
+}
+
+function randInt(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+
+function generateProblem() {
+  const isAdd = Math.random() < 0.55;
+  let a, b;
+
+  if (state.level === 'easy') {
+    a = randInt(10, 99) / 10;
+    b = randInt(10, 99) / 10;
+  } else if (state.level === 'medium') {
+    a = randInt(100, 999) / 100;
+    b = randInt(100, 999) / 100;
+  } else {
+    const aDec = Math.random() < 0.5 ? 1 : 2;
+    const bDec = aDec === 1 ? 2 : (Math.random() < 0.3 ? 0 : 1);
+    a = randInt(1, 99) / Math.pow(10, aDec) + randInt(1, 50);
+    b = randInt(1, 99) / Math.pow(10, bDec) + randInt(1, 30);
+    a = Math.round(a * 100) / 100;
+    b = Math.round(b * 100) / 100;
+  }
+
+  let op = isAdd ? '+' : '-';
+  if (op === '-' && a < b) [a, b] = [b, a];
+  return { a, b, op };
+}
+
+function calcAnswer(p) {
+  const decA = (p.a.toString().split('.')[1] || '').length;
+  const decB = (p.b.toString().split('.')[1] || '').length;
+  const maxDec = Math.max(decA, decB);
+  const factor = Math.pow(10, maxDec);
+  const aInt = Math.round(p.a * factor);
+  const bInt = Math.round(p.b * factor);
+  const resInt = p.op === '+' ? aInt + bInt : aInt - bInt;
+  return resInt / factor;
+}
+
+function fmt(n) { return n.toString(); }
+
+function padDecimal(n, targetDec) {
+  const s = n.toString();
+  if (!s.includes('.')) {
+    if (targetDec === 0) return s;
+    return s + '.' + '0'.repeat(targetDec);
+  }
+  const [intPart, decPart] = s.split('.');
+  if (decPart.length >= targetDec) return s;
+  return intPart + '.' + decPart.padEnd(targetDec, '0');
+}
+
+// Compute layout
+function getLayout(p) {
+  const decA = (p.a.toString().split('.')[1] || '').length;
+  const decB = (p.b.toString().split('.')[1] || '').length;
+  const maxDec = Math.max(decA, decB);
+
+  const aPadded = padDecimal(p.a, maxDec);
+  const bPadded = padDecimal(p.b, maxDec);
+  const aParts = aPadded.split('.');
+  const bParts = bPadded.split('.');
+  const aIntStr = aParts[0];
+  const aDecStr = aParts[1] || '';
+  const bIntStr = bParts[0];
+  const bDecStr = bParts[1] || '';
+
+  const intLen = Math.max(aIntStr.length, bIntStr.length);
+  const aInt = aIntStr.padStart(intLen, ' ');
+  const bInt = bIntStr.padStart(intLen, ' ');
+
+  const ans = calcAnswer(p);
+  const ansStr = padDecimal(ans, maxDec);
+  const ansParts = ansStr.split('.');
+  const ansIntStr = ansParts[0];
+  const ansDec = ansParts[1] || '';
+  const ansIntLen = Math.max(intLen, ansIntStr.length);
+  const ansInt = ansIntStr.padStart(ansIntLen, ' ');
+
+  return {
+    intLen, decLen: maxDec, ansIntLen,
+    aInt, aDec: aDecStr, bInt, bDec: bDecStr,
+    ansInt, ansDec,
+    aOriginalDecLen: decA, bOriginalDecLen: decB,
+    op: p.op,
+  };
+}
+
+// === Quick mode rendering ===
+function renderColumnMath(p) {
+  const layout = getLayout(p);
+  const renderRow = (intPart, decPart, opSymbol, originalDecLen) => {
+    let html = `<div class="row"><span class="op">${opSymbol}</span>`;
+    for (const ch of intPart) {
+      if (ch === ' ') html += '<span class="digit">&nbsp;</span>';
+      else html += `<span class="digit">${ch}</span>`;
+    }
+    if (layout.decLen > 0) html += '<span class="point">.</span>';
+    for (let i = 0; i < decPart.length; i++) {
+      const ch = decPart[i];
+      const isPadded = i >= originalDecLen;
+      html += `<span class="digit ${isPadded ? 'pad-zero' : ''}">${ch}</span>`;
+    }
+    html += '</div>';
+    return html;
+  };
+
+  let html = '<div class="column-math">';
+  html += renderRow(layout.aInt, layout.aDec, '&nbsp;', layout.aOriginalDecLen);
+  html += renderRow(layout.bInt, layout.bDec, p.op === '+' ? '+' : '−', layout.bOriginalDecLen);
+  html += '<hr></div>';
+  return html;
+}
+
+// === Column input mode ===
+let colState = null;
+
+function renderColumnInputMode(p) {
+  const layout = getLayout(p);
+  // cellTypes describes what's in each visual position (left to right) of the answer/carry rows
+  const cellTypes = [];
+  for (let i = 0; i < layout.ansIntLen; i++) cellTypes.push('digit');
+  if (layout.decLen > 0) {
+    cellTypes.push('point');
+    for (let i = 0; i < layout.decLen; i++) cellTypes.push('digit');
+  }
+
+  // Build the expected answer string aligned with cellTypes
+  let expectedFull = layout.ansInt; // already padded to ansIntLen
+  if (layout.decLen > 0) expectedFull += '.' + layout.ansDec;
+  // expectedFull length should equal cellTypes.length
+
+  colState = { layout, cellTypes, expectedFull };
+
+  let html = '<div class="col-input-area">';
+
+  // Carry row
+  html += '<div class="carry-row"><span class="op-cell">&nbsp;</span>';
+  for (let i = 0; i < cellTypes.length; i++) {
+    if (cellTypes[i] === 'point') {
+      html += '<span class="carry-cell">&nbsp;</span>';
+    } else {
+      html += `<input type="text" inputmode="numeric" maxlength="1" class="carry-input" data-carry-idx="${i}" aria-label="השארית">`;
+    }
+  }
+  html += '</div>';
+
+  // First operand
+  html += '<div class="number-row"><span class="op-cell">&nbsp;</span>';
+  const extraA = layout.ansIntLen - layout.aInt.length;
+  for (let i = 0; i < extraA; i++) html += '<span class="digit-cell">&nbsp;</span>';
+  for (const ch of layout.aInt) {
+    if (ch === ' ') html += '<span class="digit-cell">&nbsp;</span>';
+    else html += `<span class="digit-cell">${ch}</span>`;
+  }
+  if (layout.decLen > 0) html += '<span class="point-cell">.</span>';
+  for (let i = 0; i < layout.aDec.length; i++) {
+    const ch = layout.aDec[i];
+    const isPadded = i >= layout.aOriginalDecLen;
+    html += `<span class="${isPadded ? 'pad-zero-cell' : 'digit-cell'}">${ch}</span>`;
+  }
+  html += '</div>';
+
+  // Second operand
+  html += `<div class="number-row"><span class="op-cell">${p.op === '+' ? '+' : '−'}</span>`;
+  const extraB = layout.ansIntLen - layout.bInt.length;
+  for (let i = 0; i < extraB; i++) html += '<span class="digit-cell">&nbsp;</span>';
+  for (const ch of layout.bInt) {
+    if (ch === ' ') html += '<span class="digit-cell">&nbsp;</span>';
+    else html += `<span class="digit-cell">${ch}</span>`;
+  }
+  if (layout.decLen > 0) html += '<span class="point-cell">.</span>';
+  for (let i = 0; i < layout.bDec.length; i++) {
+    const ch = layout.bDec[i];
+    const isPadded = i >= layout.bOriginalDecLen;
+    html += `<span class="${isPadded ? 'pad-zero-cell' : 'digit-cell'}">${ch}</span>`;
+  }
+  html += '</div>';
+
+  html += '<hr style="border:none; border-top:4px solid var(--ink); margin:4px 0;">';
+
+  // Answer row
+  html += '<div class="answer-row"><span class="op-cell">&nbsp;</span>';
+  for (let i = 0; i < cellTypes.length; i++) {
+    if (cellTypes[i] === 'point') {
+      html += '<span class="answer-point-cell">.</span>';
+    } else {
+      html += `<input type="text" inputmode="numeric" maxlength="1" class="answer-cell" data-ans-idx="${i}" aria-label="ספרה בתשובה">`;
+    }
+  }
+  html += '</div></div>';
+  return html;
+}
+
+function getRightmostAnswerIdx() {
+  for (let i = colState.cellTypes.length - 1; i >= 0; i--) {
+    if (colState.cellTypes[i] === 'digit') return i;
+  }
+  return 0;
+}
+
+function moveToLeftCell(currentIdx) {
+  for (let i = currentIdx - 1; i >= 0; i--) {
+    if (colState.cellTypes[i] === 'digit') {
+      const next = document.querySelector(`.answer-cell[data-ans-idx="${i}"]`);
+      if (next) next.focus();
+      return;
+    }
+  }
+}
+
+function moveToRightCell(currentIdx) {
+  for (let i = currentIdx + 1; i < colState.cellTypes.length; i++) {
+    if (colState.cellTypes[i] === 'digit') {
+      const prev = document.querySelector(`.answer-cell[data-ans-idx="${i}"]`);
+      if (prev) prev.focus();
+      return;
+    }
+  }
+}
+
+function setupColumnInputListeners() {
+  const inputs = document.querySelectorAll('.answer-cell');
+  const carries = document.querySelectorAll('.carry-input');
+
+  const startIdx = getRightmostAnswerIdx();
+  setTimeout(() => {
+    document.querySelector(`.answer-cell[data-ans-idx="${startIdx}"]`)?.focus();
+  }, 100);
+
+  inputs.forEach(inp => {
+    inp.addEventListener('input', e => {
+      const val = e.target.value.replace(/[^0-9]/g, '').slice(-1);
+      e.target.value = val;
+      e.target.classList.remove('correct', 'wrong');
+      if (val) {
+        e.target.classList.add('filled');
+        const idx = parseInt(e.target.dataset.ansIdx);
+        moveToLeftCell(idx);
+      } else {
+        e.target.classList.remove('filled');
+      }
+    });
+
+    inp.addEventListener('keydown', e => {
+      const idx = parseInt(e.target.dataset.ansIdx);
+      if (e.key === 'Backspace' && !e.target.value) {
+        e.preventDefault();
+        moveToRightCell(idx);
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        moveToLeftCell(idx);
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        moveToRightCell(idx);
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        if (document.getElementById('next-btn').style.display === 'block') newProblem();
+        else checkAnswer();
+      }
+    });
+  });
+
+  carries.forEach(c => {
+    c.addEventListener('input', e => {
+      const val = e.target.value.replace(/[^0-9]/g, '').slice(-1);
+      e.target.value = val;
+      e.target.classList.toggle('filled', !!val);
+    });
+  });
+}
+
+function newProblem() {
+  state.current = generateProblem();
+  state.hintUsed = false;
+  document.getElementById('feedback').classList.remove('show');
+  document.getElementById('feedback').removeAttribute('style');
+  document.getElementById('solution').classList.remove('show');
+  document.getElementById('next-btn').style.display = 'none';
+  document.getElementById('check-btn').disabled = false;
+
+  if (state.inputMode === 'quick') {
+    document.getElementById('problem-area').innerHTML = renderColumnMath(state.current);
+    const ans = document.getElementById('answer');
+    ans.value = '';
+    ans.className = 'answer-input';
+    ans.disabled = false;
+    setTimeout(() => ans.focus(), 100);
+  } else {
+    document.getElementById('problem-area').innerHTML = renderColumnInputMode(state.current);
+    setupColumnInputListeners();
+  }
+}
+
+function buildSolution(p) {
+  const decA = (p.a.toString().split('.')[1] || '').length;
+  const decB = (p.b.toString().split('.')[1] || '').length;
+  const maxDec = Math.max(decA, decB);
+  const aPadded = padDecimal(p.a, maxDec);
+  const bPadded = padDecimal(p.b, maxDec);
+  const ans = calcAnswer(p);
+  const opWord = p.op === '+' ? 'מחברים' : 'מחסרים';
+
+  const steps = [];
+  steps.push(`מיישרים את הנקודה העשרונית — אחת מתחת לשנייה.`);
+  if (decA !== decB) {
+    steps.push(`משלימים אפסים: ${fmt(p.a)} → <strong>${aPadded}</strong>, ${fmt(p.b)} → <strong>${bPadded}</strong>`);
+  }
+  steps.push(`${opWord} ספרה ספרה, מימין לשמאל. אם הסכום גדול מ-9 או צריך לשאול — מסמנים את ההשארית למעלה.`);
+  steps.push(`התשובה: <strong style="color:#4ecdc4; font-size:18px;">${fmt(ans)}</strong> — הנקודה בתשובה נמצאת מתחת לנקודה של התרגיל.`);
+  return steps;
+}
+
+function showSolution() {
+  const steps = buildSolution(state.current);
+  const ans = calcAnswer(state.current);
+  let html = '';
+  steps.forEach((s, i) => {
+    html += `<div class="solution-step"><span class="num">${i+1}</span>${s}</div>`;
+  });
+  html += `<div style="text-align:center; margin-top:10px; font-family:'Varela Round'; font-size:20px; color:#2d3142;">${fmt(state.current.a)} ${state.current.op === '+' ? '+' : '−'} ${fmt(state.current.b)} = <span style="color:#4ecdc4;">${fmt(ans)}</span></div>`;
+  document.getElementById('solution-steps').innerHTML = html;
+  document.getElementById('solution').classList.add('show');
+}
+
+function checkAnswer() {
+  const fb = document.getElementById('feedback');
+  fb.removeAttribute('style');
+  state.totalAttempts++;
+  let isCorrect = false;
+  const correctVal = calcAnswer(state.current);
+
+  if (state.inputMode === 'quick') {
+    const input = document.getElementById('answer');
+    const userValRaw = input.value.trim().replace(',', '.');
+    if (!userValRaw) { input.focus(); state.totalAttempts--; return; }
+    const userVal = parseFloat(userValRaw);
+    isCorrect = Math.abs(userVal - correctVal) < 0.0001;
+
+    if (isCorrect) {
+      input.classList.add('correct');
+      input.disabled = true;
+    } else {
+      input.classList.add('wrong');
+      setTimeout(() => input.classList.remove('wrong'), 500);
+    }
+  } else {
+    // Column mode
+    const expected = colState.expectedFull;
+    let anyEmpty = false;
+    let anyWrong = false;
+    let allCellsResult = [];
+
+    for (let i = 0; i < colState.cellTypes.length; i++) {
+      if (colState.cellTypes[i] === 'point') continue;
+      const cell = document.querySelector(`.answer-cell[data-ans-idx="${i}"]`);
+      const userCh = cell.value.trim();
+      const expCh = expected[i];
+
+      // Determine if this is a "leading position" — i.e., expected char is space
+      const isLeading = expCh === ' ';
+
+      if (userCh === '') {
+        if (isLeading) {
+          // OK to leave leading positions empty
+          allCellsResult.push({ cell, status: 'ok-leading' });
+        } else {
+          anyEmpty = true;
+          allCellsResult.push({ cell, status: 'empty' });
+        }
+      } else {
+        if (isLeading && userCh === '0') {
+          // User wrote leading 0 — that's fine
+          allCellsResult.push({ cell, status: 'correct' });
+        } else if (userCh === expCh) {
+          allCellsResult.push({ cell, status: 'correct' });
+        } else {
+          anyWrong = true;
+          allCellsResult.push({ cell, status: 'wrong' });
+        }
+      }
+    }
+
+    isCorrect = !anyEmpty && !anyWrong;
+
+    // Apply visual marks
+    for (const r of allCellsResult) {
+      r.cell.classList.remove('correct', 'wrong');
+      if (r.status === 'correct') r.cell.classList.add('correct');
+      else if (r.status === 'wrong') r.cell.classList.add('wrong');
+      else if (r.status === 'empty') r.cell.classList.add('wrong');
+    }
+
+    if (isCorrect) {
+      document.querySelectorAll('.answer-cell').forEach(c => c.disabled = true);
+      document.querySelectorAll('.carry-input').forEach(c => c.disabled = true);
+    } else {
+      // Clear wrong marks after a moment so student can retry
+      setTimeout(() => {
+        document.querySelectorAll('.answer-cell.wrong').forEach(c => c.classList.remove('wrong'));
+      }, 900);
+    }
+  }
+
+  if (isCorrect) {
+    state.streak++;
+    state.totalCorrect++;
+    let points = state.hintUsed ? 5 : 10;
+    if (state.streak >= 5) points += 5;
+    if (state.inputMode === 'column') points += 3;
+    state.score += points;
+    if (state.streak > state.bestStreak) state.bestStreak = state.streak;
+
+    fb.className = 'feedback correct show';
+    const messages = ['מעולה!', 'כל הכבוד!', 'נכון מאוד!', 'יופי!', 'איזה כיף!'];
+    const msg = messages[Math.floor(Math.random() * messages.length)];
+    fb.innerHTML = `<div class="big">🎉 ${msg}</div><div>+${points} נקודות${state.streak >= 3 ? ' · רצף ' + state.streak + '! 🔥' : ''}</div>`;
+    if (state.streak >= 3) launchConfetti();
+
+    document.getElementById('check-btn').disabled = true;
+    document.getElementById('next-btn').style.display = 'block';
+  } else {
+    state.streak = 0;
+    fb.className = 'feedback wrong show';
+    if (state.inputMode === 'column') {
+      fb.innerHTML = `<div class="big">😅 כמעט!</div><div>הספרות באדום שגויות או חסרות — נסו שוב</div>`;
+    } else {
+      fb.innerHTML = `<div class="big">😅 לא נכון</div><div>נסו שוב או בקשו רמז</div>`;
+    }
+
+    if (!state.current._wrongCount) state.current._wrongCount = 0;
+    state.current._wrongCount++;
+    if (state.current._wrongCount >= 2) {
+      showSolution();
+      document.getElementById('check-btn').disabled = true;
+      document.getElementById('next-btn').style.display = 'block';
+    }
+  }
+
+  updateUI();
+  saveState();
+}
+
+function showHint() {
+  state.hintUsed = true;
+  const p = state.current;
+  const decA = (p.a.toString().split('.')[1] || '').length;
+  const decB = (p.b.toString().split('.')[1] || '').length;
+
+  const fb = document.getElementById('feedback');
+  fb.className = 'feedback wrong show';
+  fb.style.background = '#fff8e1';
+  fb.style.borderColor = '#ffd93d';
+  fb.style.color = '#7a5c00';
+
+  let hint;
+  if (state.inputMode === 'column') {
+    if (decA !== decB) {
+      hint = 'שימו לב — האפסים האפורים מימין הם השלמה כדי שיהיה אותו מספר ספרות אחרי הנקודה. עבדו ספרה ספרה מימין לשמאל.';
+    } else if (p.op === '+') {
+      hint = 'מתחילים מהעמודה הימנית ביותר. אם הסכום גדול מ-9 — רושמים את ספרת היחידות בתיבת התשובה, ואת ה-1 (השארית) בתיבה הסגולה למעלה.';
+    } else {
+      hint = 'מתחילים מהעמודה הימנית ביותר. אם הספרה למעלה קטנה מהספרה למטה — "שואלים" 1 מהעמודה השמאלית.';
+    }
+  } else {
+    if (decA !== decB) {
+      const maxDec = Math.max(decA, decB);
+      hint = `שימו לב: למספרים יש מספר שונה של ספרות אחרי הנקודה. השלימו אפסים כדי שלשניהם יהיו ${maxDec} ספרות.`;
+    } else {
+      hint = `יישרו את הנקודה אחת מתחת לשנייה, ו${p.op === '+' ? 'חברו' : 'חסרו'} ספרה ספרה מימין לשמאל.`;
+    }
+  }
+  fb.innerHTML = `<div class="big">💡 רמז</div><div style="margin-top:6px;">${hint}</div>`;
+}
+
+function updateUI() {
+  document.getElementById('score').textContent = state.score;
+  document.getElementById('streak').textContent = state.streak;
+  const levelNames = { easy: 'קל', medium: 'בינוני', hard: 'קשה' };
+  document.getElementById('level-name').textContent = levelNames[state.level];
+  document.getElementById('total-score').textContent = state.score;
+  document.getElementById('total-correct').textContent = state.totalCorrect;
+  document.getElementById('total-attempts').textContent = state.totalAttempts;
+  document.getElementById('best-streak').textContent = state.bestStreak;
+  renderBadges();
+}
+
+function renderBadges() {
+  const badges = [
+    { label: '🌱 הצעד הראשון', cond: state.totalCorrect >= 1 },
+    { label: '⭐ 10 נכונות', cond: state.totalCorrect >= 10 },
+    { label: '🔥 רצף של 5', cond: state.bestStreak >= 5 },
+    { label: '⚡ רצף של 10', cond: state.bestStreak >= 10 },
+    { label: '💎 50 נכונות', cond: state.totalCorrect >= 50 },
+    { label: '🏆 100 נקודות', cond: state.score >= 100 },
+  ];
+  document.getElementById('badges').innerHTML = badges.map(b =>
+    `<div class="badge ${b.cond ? 'earned' : ''}">${b.label}</div>`
+  ).join('');
+}
+
+function launchConfetti() {
+  const colors = ['#ff6b6b', '#4ecdc4', '#ffd93d', '#a06cd5', '#95d5b2'];
+  for (let i = 0; i < 30; i++) {
+    const c = document.createElement('div');
+    c.className = 'confetti';
+    c.style.background = colors[Math.floor(Math.random() * colors.length)];
+    c.style.left = Math.random() * 100 + 'vw';
+    c.style.top = '-20px';
+    c.style.borderRadius = Math.random() > 0.5 ? '50%' : '0';
+    c.style.transform = `rotate(${Math.random() * 360}deg)`;
+    document.body.appendChild(c);
+    const duration = 1500 + Math.random() * 1500;
+    const xMove = (Math.random() - 0.5) * 200;
+    c.animate([
+      { transform: c.style.transform + ' translateY(0) translateX(0)', opacity: 1 },
+      { transform: `rotate(${Math.random() * 720}deg) translateY(100vh) translateX(${xMove}px)`, opacity: 0 }
+    ], { duration, easing: 'cubic-bezier(0.4, 0.0, 1, 1)' });
+    setTimeout(() => c.remove(), duration);
+  }
+}
+
+// Events
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById(tab.dataset.tab).classList.add('active');
+    if (tab.dataset.tab === 'stats') updateUI();
+  });
+});
+
+document.querySelectorAll('.mode-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.inputMode = btn.dataset.mode;
+    document.getElementById('quick-answer-area').classList.toggle('show', state.inputMode === 'quick');
+    document.getElementById('col-mode-area').classList.toggle('show', state.inputMode === 'column');
+    newProblem();
+  });
+});
+
+document.querySelectorAll('.diff-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.level = btn.dataset.level;
+    state.streak = 0;
+    newProblem();
+    updateUI();
+  });
+});
+
+document.getElementById('check-btn').addEventListener('click', checkAnswer);
+document.getElementById('hint-btn').addEventListener('click', showHint);
+document.getElementById('next-btn').addEventListener('click', newProblem);
+
+document.getElementById('answer').addEventListener('keydown', e => {
+  if (e.key === 'Enter') {
+    if (document.getElementById('next-btn').style.display === 'block') newProblem();
+    else checkAnswer();
+  }
+});
+
+document.getElementById('reset-btn').addEventListener('click', () => {
+  if (confirm('בטוחים שרוצים לאפס את כל ההישגים?')) {
+    state.score = 0; state.streak = 0; state.bestStreak = 0;
+    state.totalCorrect = 0; state.totalAttempts = 0;
+    saveState(); updateUI();
+  }
+});
+
+loadState();
+newProblem();
+updateUI();
+</script>
+
+</body>
+</html>
